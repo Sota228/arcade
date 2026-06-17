@@ -1,0 +1,2142 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CYBER STRIKER - ARCADE CLASSICS</title>
+  <!-- レトロなドットフォントのインポート -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --cyber-orange: #ff6a00;
+      --cyber-yellow: #ffb700;
+      --cyber-blue: #0099ff;
+      --metal-dark: #1e1e24;
+      --metal-light: #4e4e5a;
+      --bg-dark: #07070d;
+      --bezel-bg: #1f1d24;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      background-image: 
+        radial-gradient(circle at 50% 50%, #201830 0%, var(--bg-dark) 80%),
+        linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.35) 50%);
+      background-size: 100% 100%, 100% 4px;
+      font-family: 'Press Start 2P', monospace;
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      padding: 20px;
+    }
+
+    /* アーケード筐体風のコンテナ */
+    .cabinet-container {
+      display: flex;
+      flex-direction: row;
+      background: #121118;
+      border: 6px solid #3d3b45;
+      border-radius: 20px;
+      box-shadow: 
+        0 0 35px rgba(255, 106, 0, 0.25),
+        inset 0 0 30px rgba(0, 0, 0, 0.95);
+      position: relative;
+      max-width: 100%;
+      overflow: hidden;
+    }
+
+    /* 左右のベゼル（サイドパネル） */
+    .bezel {
+      width: 200px;
+      background: var(--bezel-bg);
+      background-image: 
+        linear-gradient(90deg, rgba(0,0,0,0.4) 0%, transparent 10%, transparent 90%, rgba(0,0,0,0.4) 100%),
+        repeating-linear-gradient(45deg, rgba(60,57,69,0.05) 0px, repeating-linear-gradient 10px, rgba(0,0,0,0.1) 10px, rgba(0,0,0,0.1) 20px);
+      padding: 25px 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-right: 4px solid #141318;
+      position: relative;
+    }
+
+    .bezel.right {
+      border-right: none;
+      border-left: 4px solid #141318;
+    }
+
+    .bezel::before {
+      content: '';
+      position: absolute;
+      top: 10px;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      border: 2px solid rgba(255, 106, 0, 0.2);
+      pointer-events: none;
+    }
+
+    .bezel-title {
+      font-size: 13px;
+      color: var(--cyber-orange);
+      text-align: center;
+      text-shadow: 0 0 6px rgba(255, 106, 0, 0.6);
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+
+    .bezel-section {
+      background: rgba(10, 9, 13, 0.85);
+      border: 2px solid var(--metal-light);
+      border-radius: 4px;
+      padding: 12px 10px;
+      margin-bottom: 15px;
+      z-index: 1;
+      box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+    }
+
+    .bezel-section-title {
+      font-size: 8px;
+      color: var(--cyber-yellow);
+      margin-bottom: 8px;
+      text-align: center;
+      text-transform: uppercase;
+      border-bottom: 1px solid rgba(255, 183, 0, 0.3);
+      padding-bottom: 4px;
+    }
+
+    .bezel-text {
+      font-size: 8px;
+      line-height: 1.6;
+      color: #9f9da6;
+    }
+
+    .highlight {
+      color: var(--cyber-orange);
+    }
+
+    .cyan-text {
+      color: var(--cyber-blue);
+    }
+
+    .controls-list {
+      list-style: none;
+    }
+    .controls-list li {
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 7px;
+    }
+    .controls-list span.key {
+      background: #2b2a33;
+      color: #dfdeeb;
+      padding: 2px 4px;
+      border-radius: 3px;
+      border-bottom: 2px solid #000;
+      font-size: 6px;
+    }
+
+    .scoreboard {
+      text-align: center;
+    }
+    .score-val {
+      font-size: 13px;
+      color: #fff;
+      text-shadow: 0 0 5px var(--cyber-blue);
+      margin-top: 5px;
+      letter-spacing: 1px;
+    }
+    .high-score-val {
+      font-size: 13px;
+      color: var(--cyber-yellow);
+      text-shadow: 0 0 5px rgba(255, 183, 0, 0.5);
+      margin-top: 5px;
+      letter-spacing: 1px;
+    }
+
+    .screen-area {
+      position: relative;
+      background: #000;
+      box-shadow: 0 0 45px rgba(0, 0, 0, 1);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    canvas {
+      background-color: #05050a;
+      display: block;
+      width: 640px;
+      height: 480px;
+      position: relative;
+    }
+
+    .screen-area::after {
+      content: " ";
+      display: block;
+      position: absolute;
+      top: 0; left: 0; bottom: 0; right: 0;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.4) 50%);
+      background-size: 100% 4px;
+      z-index: 10;
+      pointer-events: none;
+      opacity: 0.8;
+    }
+
+    .crt-vignette {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      box-shadow: inset 0 0 70px rgba(0,0,0,0.95);
+      pointer-events: none;
+      z-index: 11;
+    }
+
+    .crt-scanline-scroller {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: linear-gradient(
+        to bottom,
+        rgba(255,255,255,0) 0%,
+        rgba(255,255,255,0.02) 10%,
+        rgba(255,255,255,0) 20%
+      );
+      background-size: 100% 300px;
+      animation: crt-scroll 8s linear infinite;
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    @keyframes crt-scroll {
+      0% { background-position: 0 0; }
+      100% { background-position: 0 600px; }
+    }
+
+    .audio-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 15px;
+    }
+
+    .btn {
+      background: #25242b;
+      border: 2px solid var(--metal-light);
+      border-radius: 3px;
+      color: #fff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 7px;
+      padding: 8px 10px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+      box-shadow: 0 3px 0 #000;
+    }
+
+    .btn:hover {
+      background: #35343d;
+      border-color: var(--cyber-orange);
+      box-shadow: 0 3px 0 #000, 0 0 6px rgba(255, 106, 0, 0.3);
+    }
+
+    .btn:active {
+      transform: translateY(3px);
+      box-shadow: none;
+    }
+
+    .btn.active {
+      background: var(--cyber-orange);
+      border-color: var(--cyber-yellow);
+      box-shadow: 0 3px 0 #9e4200, 0 0 8px rgba(255, 106, 0, 0.4);
+    }
+
+    .overlay {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(8, 7, 10, 0.96);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+      transition: opacity 0.5s ease;
+      padding: 30px;
+      border-radius: 12px;
+    }
+
+    .overlay-title {
+      font-size: 20px;
+      color: var(--cyber-orange);
+      text-shadow: 0 0 10px rgba(255, 106, 0, 0.8);
+      margin-bottom: 30px;
+      animation: pulsate 1.5s infinite alternate;
+    }
+
+    .overlay-subtitle {
+      font-size: 9px;
+      color: var(--cyber-yellow);
+      margin-bottom: 40px;
+      line-height: 2;
+    }
+
+    .start-button {
+      padding: 15px 30px;
+      font-size: 11px;
+      border: 3px dashed var(--cyber-orange);
+      color: #fff;
+      background: transparent;
+      animation: border-flash 1.2s infinite steps(2);
+      cursor: pointer;
+    }
+
+    @keyframes pulsate {
+      0% { text-shadow: 0 0 5px var(--cyber-orange); }
+      100% { text-shadow: 0 0 15px var(--cyber-orange), 0 0 20px var(--cyber-yellow); }
+    }
+
+    @keyframes border-flash {
+      0% { border-color: var(--cyber-orange); box-shadow: 0 0 8px rgba(255, 106, 0, 0.2); }
+      50% { border-color: var(--cyber-yellow); box-shadow: 0 0 8px rgba(255, 183, 0, 0.2); }
+    }
+
+    .coin-display {
+      font-size: 8px;
+      color: var(--cyber-yellow);
+      text-align: center;
+      margin-top: 15px;
+      animation: blink-text 1.2s infinite steps(2);
+    }
+
+    @keyframes blink-text {
+      0% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    @media (max-width: 1040px) {
+      .bezel {
+        display: none;
+      }
+      body {
+        padding: 5px;
+      }
+      .cabinet-container {
+        border-width: 3px;
+        border-radius: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cabinet-container">
+    
+    <!-- 左ベゼル -->
+    <div class="bezel left">
+      <div>
+        <div class="bezel-title">CYBER<br><span class="highlight">STRIKER</span></div>
+        
+        <div class="bezel-section">
+          <div class="bezel-section-title">MISSION</div>
+          <div class="bezel-text">
+            西暦20XX年、突如襲来した異次元侵略機械兵団から地球を防御せよ。<br><br>
+            ネオン戦闘機<span class="highlight">「STRIKER-01」</span>を発進し、敵機を殲滅せよ！
+          </div>
+        </div>
+
+        <div class="bezel-section">
+          <div class="bezel-section-title">CONTROLS</div>
+          <ul class="controls-list">
+            <li><span class="key">▲▼◀▶</span> <span class="bezel-text">MOVE SHIP</span></li>
+            <li><span class="key">SPACE</span> <span class="bezel-text">RAPID FIRE</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="bezel-section">
+        <div class="bezel-section-title">ARCADE CABINET</div>
+        <div class="bezel-text" style="text-align: center; color: #72707a;">
+          MODEL: AG-X640H<br>
+          ©2026 ANTIGRAVITY
+        </div>
+      </div>
+    </div>
+
+    <!-- ゲーム画面エリア -->
+    <div class="screen-area">
+      <!-- CRTモニターの質感 -->
+      <div class="crt-vignette"></div>
+      <div class="crt-scanline-scroller"></div>
+      
+      <!-- オーディオ初期化用スタートオーバーレイ -->
+      <div id="start-overlay" class="overlay" onclick="startGameEngine()">
+        <div class="overlay-title">CYBER STRIKER</div>
+        <div class="overlay-subtitle">
+          SIDE-SCROLLING MECHANICAL SHOOTER<br>
+          -- INSERT COIN --
+        </div>
+        <button class="start-button">PLAY GAME</button>
+        <div class="coin-display">CREDIT 00</div>
+      </div>
+
+      <!-- メインCanvas -->
+      <canvas id="gameCanvas" width="640" height="480"></canvas>
+    </div>
+
+    <!-- 右ベゼル -->
+    <div class="bezel right">
+      <div>
+        <div class="bezel-section scoreboard">
+          <div class="bezel-section-title">1P SCORE</div>
+          <div id="ui-score" class="score-val">000000</div>
+        </div>
+
+        <div class="bezel-section scoreboard">
+          <div class="bezel-section-title">HI-SCORE</div>
+          <div id="ui-hiscore" class="high-score-val">025000</div>
+        </div>
+
+        <div class="bezel-section">
+          <div class="bezel-section-title">SOUND SETTINGS</div>
+          <div class="audio-controls">
+            <button id="btn-bgm" class="btn active" onclick="toggleBGM()">BGM: ON</button>
+            <button id="btn-sfx" class="btn active" onclick="toggleSFX()">SFX: ON</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="bezel-section">
+          <div class="bezel-section-title">ENEMY REGISTRY</div>
+          <div class="bezel-text" style="font-size: 7px; line-height: 1.8;">
+            🔴 <span class="highlight">DRONE</span>: 100 PTS<br>
+            🟣 <span class="highlight">ZAGGER</span>: 150 PTS<br>
+            ⚪ <span style="color:#a0a0a0">METEOR</span>: 300 PTS
+          </div>
+        </div>
+        <div class="coin-display" id="insert-coin-text">INSERT COIN</div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // --- グローバル変数 & 設定 ---
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    let gameState = 'START';
+    let score = 0;
+    let highScore = parseInt(localStorage.getItem('cs_highScore')) || 25000;
+    
+    const keys = {};
+    
+    // ゲームオブジェクト
+    let player;
+    let bullets = [];
+    let enemies = [];
+    let particles = [];
+    let textEffects = [];
+    let stars = [];
+    let bgStructures = [];
+    let terrainPoints = [];
+    let floatingIslands = []; // 空中浮遊地形のコンテナ
+    let turrets = [];         // 地形設置型砲台
+    let enemyBullets = [];    // 敵が発射した弾
+    
+    let nextEnemySpawnTime = 0;
+    let enemySpawnRate = 1300;
+    let nextIslandSpawnTime = 0; // 次の空中地形スポーン時刻
+    let nextTurretSpawnTime = 0; // 次のタレットスポーン時刻
+    let lastTime = 0;
+
+    let pillarTimer = 0;
+
+
+    // 音声の制御
+    let audioCtx = null;
+    let isBgmOn = true;
+    let isSfxOn = true;
+    let bgmSequencerInterval = null;
+    let bgmStep = 0;
+
+    document.getElementById('ui-hiscore').innerText = String(highScore).padStart(6, '0');
+
+    // --- 音声シンセサイザー (Web Audio API) ---
+    function initAudio() {
+      if (audioCtx) return;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      setupBGM();
+    }
+
+    let noiseBufferCache = null;
+    function getNoiseBuffer() {
+      if (noiseBufferCache) return noiseBufferCache;
+      const bufferSize = audioCtx.sampleRate * 2;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      noiseBufferCache = buffer;
+      return noiseBufferCache;
+    }
+
+    function playShootSound() {
+      if (!isSfxOn || !audioCtx) return;
+      
+      const osc = audioCtx.createOscillator();
+      const gainNode = audioCtx.createGain();
+      
+      osc.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      osc.type = 'sawtooth';
+      
+      const now = audioCtx.currentTime;
+      osc.frequency.setValueAtTime(600, now);
+      osc.frequency.exponentialRampToValueAtTime(80, now + 0.12);
+      
+      gainNode.gain.setValueAtTime(0.08, now);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      
+      osc.start(now);
+      osc.stop(now + 0.13);
+    }
+
+    function playExplodeSound(type = 'scout') {
+      if (!isSfxOn || !audioCtx) return;
+      
+      const noiseSource = audioCtx.createBufferSource();
+      noiseSource.buffer = getNoiseBuffer();
+      
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      
+      const gainNode = audioCtx.createGain();
+      
+      noiseSource.connect(filter);
+      filter.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      
+      const now = audioCtx.currentTime;
+      
+      let duration = 0.35;
+      let gainVal = 0.3;
+      let startFreq = 600;
+      
+      if (type === 'meteor' || type === 'terrain') {
+        duration = 0.65;
+        gainVal = 0.45;
+        startFreq = 300;
+      } else if (type === 'player') {
+        duration = 1.2;
+        gainVal = 0.6;
+        startFreq = 250;
+      }
+      
+      filter.frequency.setValueAtTime(startFreq, now);
+      filter.frequency.exponentialRampToValueAtTime(30, now + duration);
+      
+      gainNode.gain.setValueAtTime(gainVal, now);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      
+      noiseSource.start(now);
+      noiseSource.stop(now + duration + 0.05);
+    }
+
+    function playHitSound() {
+      if (!isSfxOn || !audioCtx) return;
+      
+      const osc = audioCtx.createOscillator();
+      const gainNode = audioCtx.createGain();
+      
+      osc.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      
+      osc.type = 'triangle';
+      const now = audioCtx.currentTime;
+      osc.frequency.setValueAtTime(100, now);
+      osc.frequency.setValueAtTime(300, now + 0.04);
+      
+      gainNode.gain.setValueAtTime(0.1, now);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      
+      osc.start(now);
+      osc.stop(now + 0.07);
+    }
+
+    function playGameOverMelody() {
+      if (!isSfxOn || !audioCtx) return;
+      
+      const now = audioCtx.currentTime;
+      const notes = [220, 207.65, 196, 174.61, 164.81];
+      
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.15);
+        
+        gainNode.gain.setValueAtTime(0.08, now + idx * 0.15);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.15 + 0.14);
+        
+        osc.start(now + idx * 0.15);
+        osc.stop(now + idx * 0.15 + 0.15);
+      });
+    }
+
+    function setupBGM() {
+      if (bgmSequencerInterval) clearInterval(bgmSequencerInterval);
+      
+      const tempo = 125;
+      const stepTime = 60 / tempo / 2;
+      
+      const bassPattern = [
+        82, 82, 98, 82, 110, 110, 98, 87,
+        82, 82, 98, 82, 73, 73, 65, 73
+      ];
+      
+      bgmSequencerInterval = setInterval(() => {
+        if (!isBgmOn || gameState !== 'PLAYING') return;
+        
+        const now = audioCtx.currentTime;
+        
+        const baseFreq = bassPattern[bgmStep % bassPattern.length];
+        const osc = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(baseFreq, now);
+        
+        if (bgmStep % 2 === 1) {
+          osc.frequency.setValueAtTime(baseFreq * 1.5, now);
+        }
+        
+        gainNode.gain.setValueAtTime(0.05, now);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, now + stepTime * 0.85);
+        
+        osc.start(now);
+        osc.stop(now + stepTime);
+
+        if (bgmStep % 4 === 0) {
+          const kickOsc = audioCtx.createOscillator();
+          const kickGain = audioCtx.createGain();
+          kickOsc.connect(kickGain);
+          kickGain.connect(audioCtx.destination);
+          
+          kickOsc.frequency.setValueAtTime(130, now);
+          kickOsc.frequency.exponentialRampToValueAtTime(35, now + 0.12);
+          
+          kickGain.gain.setValueAtTime(0.2, now);
+          kickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          
+          kickOsc.start(now);
+          kickOsc.stop(now + 0.13);
+        }
+        
+        if (bgmStep % 8 === 4) {
+          const snareSource = audioCtx.createBufferSource();
+          snareSource.buffer = getNoiseBuffer();
+          
+          const snareFilter = audioCtx.createBiquadFilter();
+          snareFilter.type = 'bandpass';
+          snareFilter.frequency.value = 850;
+          
+          const snareGain = audioCtx.createGain();
+          
+          snareSource.connect(snareFilter);
+          snareFilter.connect(snareGain);
+          snareGain.connect(audioCtx.destination);
+          
+          snareGain.gain.setValueAtTime(0.12, now);
+          snareGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          
+          snareSource.start(now);
+          snareSource.stop(now + 0.2);
+        }
+
+        bgmStep++;
+      }, stepTime * 1000);
+    }
+
+    // --- ゲームエンジンの実装 ---
+
+    // 1. 星空 (宇宙空間)
+    class Star {
+      constructor(depth) {
+        this.depth = depth;
+        this.reset(true);
+      }
+      
+      reset(randomX = false) {
+        this.x = randomX ? Math.random() * canvas.width : canvas.width + 10;
+        this.y = Math.random() * canvas.height;
+        
+        if (this.depth === 0) {
+          this.speed = 0.3 + Math.random() * 0.2;
+          this.size = 1;
+          this.color = 'rgba(110, 110, 130, 0.4)';
+        } else if (this.depth === 1) {
+          this.speed = 0.8 + Math.random() * 0.4;
+          this.size = 1.5;
+          this.color = 'rgba(160, 170, 200, 0.5)';
+        } else {
+          this.speed = 1.6 + Math.random() * 0.6;
+          this.size = 2;
+          this.color = 'rgba(230, 150, 80, 0.6)';
+        }
+      }
+      
+      update() {
+        this.x -= this.speed;
+        if (this.x < -10) {
+          this.reset(false);
+        }
+      }
+      
+      draw() {
+        ctx.fillStyle = this.color;
+        ctx.fillRect(this.x, this.y, this.size, this.size);
+      }
+    }
+
+    // 1.5 背景のパララックス構造物
+    class BackgroundStructure {
+      constructor(x, type) {
+        this.x = x;
+        this.y = Math.random() * 150 + 100;
+        this.width = 120 + Math.random() * 100;
+        this.type = type;
+        this.speed = 0.6;
+      }
+      
+      update() {
+        this.x -= this.speed;
+        if (this.x < -this.width) {
+          this.x = canvas.width + Math.random() * 200;
+          this.y = Math.random() * 150 + 100;
+        }
+      }
+      
+      draw() {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(45, 43, 58, 0.28)';
+        ctx.lineWidth = 3;
+        
+        if (this.type === 'truss') {
+          ctx.strokeRect(this.x, this.y, this.width, 24);
+          ctx.beginPath();
+          const steps = Math.floor(this.width / 24);
+          for (let i = 0; i <= steps; i++) {
+            const px = this.x + i * 24;
+            ctx.moveTo(px, this.y);
+            ctx.lineTo(px + 24, this.y + 24);
+            ctx.moveTo(px + 24, this.y);
+            ctx.lineTo(px, this.y + 24);
+          }
+          ctx.stroke();
+        } else {
+          ctx.lineWidth = 10;
+          ctx.beginPath();
+          ctx.moveTo(this.x, this.y);
+          ctx.lineTo(this.x + this.width, this.y);
+          ctx.stroke();
+          
+          ctx.strokeStyle = 'rgba(60, 58, 77, 0.4)';
+          ctx.lineWidth = 14;
+          ctx.beginPath();
+          ctx.moveTo(this.x + this.width * 0.3, this.y - 4);
+          ctx.lineTo(this.x + 0.3 * this.width, this.y + 4);
+          ctx.moveTo(this.x + this.width * 0.7, this.y - 4);
+          ctx.lineTo(this.x + 0.7 * this.width, this.y + 4);
+          ctx.stroke();
+        }
+        
+        ctx.restore();
+      }
+    }
+
+    // 2. 自機 (Player - 真横から見た戦闘機にリデザイン、スピードを半分に低減)
+    class Player {
+      constructor() {
+        this.width = 44; // 横方向のサイズを増加
+        this.height = 24;
+        this.x = 100;
+        this.y = canvas.height / 2;
+        this.speed = 1.4; // 精密操作のために移動速度をさらに半減（2.8→1.4）
+        this.lives = 3;
+        
+        this.shootCooldown = 0;
+        this.invincibleFrames = 0;
+        this.engineParticleTimer = 0;
+      }
+      
+      shoot() {
+        if (this.shootCooldown <= 0) {
+          // 機体の先端から平行した2つのプラズマ弾を発射
+          bullets.push(new Bullet(this.x + 22, this.y - 4));
+          bullets.push(new Bullet(this.x + 22, this.y + 4));
+          playShootSound();
+          this.shootCooldown = 10;
+        }
+      }
+      
+      hit(reason = 'enemy') {
+        if (this.invincibleFrames > 0) return;
+        
+        this.lives--;
+        this.invincibleFrames = 90;
+        
+        if (reason === 'terrain') {
+          playExplodeSound('terrain');
+          createExplosion(this.x, this.y, '#ff6a00', 35);
+          textEffects.push(new TextEffect(this.x, this.y, "CRASH!", '#ff3300', 10));
+        } else {
+          playExplodeSound('player');
+          createExplosion(this.x, this.y, '#df5f12', 25);
+          textEffects.push(new TextEffect(this.x, this.y, "HIT!", '#ff8800', 8));
+        }
+        
+        if (this.lives <= 0) {
+          triggerGameOver();
+        }
+      }
+      
+      update() {
+        let dx = 0;
+        let dy = 0;
+        
+        if (keys['ArrowLeft'] || keys['a']) dx = -this.speed;
+        if (keys['ArrowRight'] || keys['d']) dx = this.speed;
+        if (keys['ArrowUp'] || keys['w']) dy = -this.speed;
+        if (keys['ArrowDown'] || keys['s']) dy = this.speed;
+        
+        this.x += dx;
+        this.y += dy;
+        
+        this.x = Math.max(this.width / 2, Math.min(canvas.width - this.width / 2, this.x));
+        this.y = Math.max(this.height / 2, Math.min(canvas.height - this.height / 2, this.y));
+        
+        // 地形との衝突チェック (天井 / 地面)
+        const terrain = getTerrainHeights(this.x);
+        if (this.y - this.height/2 < terrain.topY) {
+          this.y = terrain.topY + this.height/2;
+          this.hit('terrain');
+        } else if (this.y + this.height/2 > terrain.bottomY) {
+          this.y = terrain.bottomY - this.height/2;
+          this.hit('terrain');
+        }
+        
+        if (this.shootCooldown > 0) this.shootCooldown--;
+        if (this.invincibleFrames > 0) this.invincibleFrames--;
+        
+        if (keys[' '] || keys['Spacebar']) {
+          this.shoot();
+        }
+        
+        // アフターバーナー (左方向噴射)
+        this.engineParticleTimer++;
+        if (this.engineParticleTimer % 3 === 0) {
+          particles.push(new Particle(
+            this.x - 22, 
+            this.y, 
+            -(3 + Math.random() * 2),
+            Math.random() * 0.6 - 0.3, 
+            'rgba(240, 110, 20, 0.85)', 
+            12 + Math.random() * 8
+          ));
+        }
+      }
+      
+      draw() {
+        if (this.invincibleFrames > 0 && Math.floor(this.invincibleFrames / 5) % 2 === 0) {
+          return;
+        }
+        
+        ctx.save();
+        ctx.strokeStyle = '#1a1921';
+        ctx.lineWidth = 1.5;
+        
+        // 1. 奥側の主翼 (暗いグレー)
+        ctx.fillStyle = '#454452';
+        ctx.beginPath();
+        ctx.moveTo(this.x - 6, this.y - 4);
+        ctx.lineTo(this.x - 16, this.y - 12);
+        ctx.lineTo(this.x - 20, this.y - 12);
+        ctx.lineTo(this.x - 12, this.y - 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 2. メインボディ (スチールグレー、右向きのファイターシルエット)
+        ctx.fillStyle = '#656373';
+        ctx.beginPath();
+        ctx.moveTo(this.x + 22, this.y); // ノーズ先端
+        ctx.lineTo(this.x + 8, this.y - 4); // ノーズ上部
+        ctx.lineTo(this.x - 14, this.y - 4); // ボディ上部
+        ctx.lineTo(this.x - 18, this.y - 1); // テール接続上部
+        ctx.lineTo(this.x - 18, this.y + 1); // テール接続下部
+        ctx.lineTo(this.x - 14, this.y + 4); // ボディ下部
+        ctx.lineTo(this.x + 8, this.y + 4); // ノーズ下部
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 3. コックピットキャノピー (上部に膨らむ半透明ガラス、ブルー)
+        ctx.fillStyle = 'rgba(0, 174, 255, 0.7)';
+        ctx.beginPath();
+        ctx.moveTo(this.x + 2, this.y - 4);
+        ctx.quadraticCurveTo(this.x + 8, this.y - 9, this.x + 12, this.y - 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 4. 垂直尾翼 (後方左上に立ち上がる翼、オレンジ)
+        ctx.fillStyle = '#df5f12';
+        ctx.beginPath();
+        ctx.moveTo(this.x - 12, this.y - 4);
+        ctx.lineTo(this.x - 18, this.y - 14); // 尾翼頂点
+        ctx.lineTo(this.x - 22, this.y - 14);
+        ctx.lineTo(this.x - 16, this.y - 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 5. 手前側の主翼 (オレンジ)
+        ctx.fillStyle = '#df5f12';
+        ctx.beginPath();
+        ctx.moveTo(this.x - 4, this.y + 2);
+        ctx.lineTo(this.x - 14, this.y + 10);
+        ctx.lineTo(this.x - 18, this.y + 10);
+        ctx.lineTo(this.x - 10, this.y + 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        
+        // 6. 後部エンジンノズル (黒)
+        ctx.fillStyle = '#2b2a33';
+        ctx.fillRect(this.x - 22, this.y - 3, 4, 6);
+        
+        ctx.restore();
+      }
+    }
+
+    // 3. 空中地形 (独立して浮かんでいる障害物・浮遊島)
+    class FloatingIsland {
+      constructor(x, y, width, height) {
+        this.x = x;
+        this.y = y;
+        this.width = width;
+        this.height = height;
+        this.speed = 1.8; // 地形のスクロールスピードと同じ
+        this.active = true;
+        
+        // 浮遊島の不規則な多角形を生成するための各頂点のオフセット
+        this.points = [];
+        const numPoints = 8;
+        for (let i = 0; i < numPoints; i++) {
+          const angle = (i / numPoints) * Math.PI * 2;
+          // 幅・高さの半径に対して、少しデコボコさせる
+          const rx = this.width / 2 + (Math.random() * (this.width * 0.2) - (this.width * 0.1));
+          const ry = this.height / 2 + (Math.random() * (this.height * 0.2) - (this.height * 0.1));
+          this.points.push({
+            x: Math.cos(angle) * rx,
+            y: Math.sin(angle) * ry
+          });
+        }
+      }
+      
+      update() {
+        this.x -= this.speed;
+        if (this.x < -this.width) {
+          this.active = false;
+        }
+      }
+      
+      draw() {
+        ctx.save();
+        ctx.fillStyle = '#1e1d24'; // 地形と同じメタルグレー
+        ctx.strokeStyle = '#4e4b5c';
+        ctx.lineWidth = 3;
+        
+        ctx.beginPath();
+        ctx.translate(this.x, this.y);
+        ctx.moveTo(this.points[0].x, this.points[0].y);
+        for (let i = 1; i < this.points.length; i++) {
+          ctx.lineTo(this.points[i].x, this.points[i].y);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        
+        // エッジの警告ライン
+        ctx.strokeStyle = varColor('--cyber-orange');
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        
+        // メカニカルな質感のパーツを描く
+        ctx.fillStyle = '#4e4b5c';
+        ctx.fillRect(-10, -5, 5, 5);
+        ctx.fillRect(10, 5, 4, 4);
+        
+        ctx.restore();
+      }
+      
+      // AABB衝突判定
+      checkCollision(targetX, targetY, targetW, targetH) {
+        return (
+          targetX - targetW/2 < this.x + this.width/2 &&
+          targetX + targetW/2 > this.x - this.width/2 &&
+          targetY - targetH/2 < this.y + this.height/2 &&
+          targetY + targetH/2 > this.y - this.height/2
+        );
+      }
+    }
+
+    // ===== 地形設置型砲台 =====
+    class TurretEnemy {
+      /**
+       * @param {number} x  - 初期X座標（画面右端外）
+       * @param {number} ty - 地形のY座標（天井 or 地面の接触面）
+       * @param {boolean} onCeiling - true:天井設置 / false:地面設置
+       */
+      constructor(x, ty, onCeiling) {
+        this.onCeiling = onCeiling;
+        this.width  = 22;
+        this.height = 18;
+        this.speed  = 1.8; // 地形スクロールと同速
+        this.hp     = 2;
+        this.active = true;
+
+        // 天井設置なら上端がtyに接触、地面設置なら下端がtyに接触
+        this.x = x;
+        this.y = onCeiling ? ty + this.height / 2 : ty - this.height / 2;
+
+        this.shootTimer  = 0;
+        this.shootInterval = 120 + Math.floor(Math.random() * 80); // 約2〜3.3秒
+        this.flashTimer  = 0;
+      }
+
+      update(timestamp) {
+        // 地形に追随してスクロール
+        this.x -= this.speed;
+
+        // 砲台もスクロールに合わせてY位置を更新（地形追随）
+        if (this.x >= 0 && this.x <= canvas.width) {
+          const t = getTerrainHeights(this.x);
+          if (this.onCeiling) {
+            this.y = t.topY + this.height / 2;
+          } else {
+            this.y = t.bottomY - this.height / 2;
+          }
+        }
+
+        // 射撃タイマー
+        this.shootTimer++;
+        if (this.shootTimer >= this.shootInterval && gameState === 'PLAYING' && player) {
+          this.shootTimer = 0;
+          this.flashTimer = 8;
+          this._fire();
+        }
+        if (this.flashTimer > 0) this.flashTimer--;
+
+        // 画面外に出たら削除
+        if (this.x < -60) this.active = false;
+      }
+
+      _fire() {
+        if (!player) return;
+        const dx = player.x - this.x;
+        const dy = player.y - this.y;
+        const len = Math.sqrt(dx * dx + dy * dy);
+        const speed = 3.2;
+        const vx = (dx / len) * speed;
+        const vy = (dy / len) * speed;
+        enemyBullets.push(new EnemyBullet(this.x, this.y, vx, vy));
+      }
+
+      draw() {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+
+        // ダメージフラッシュ
+        const flashing = this.flashTimer > 0 && Math.floor(this.flashTimer / 2) % 2 === 0;
+        const baseColor  = flashing ? '#fff' : '#3a4a5c';
+        const accentColor = '#ff6a00';
+        const glowColor  = '#0099ff';
+
+        // 砲台ベース（台形型）
+        ctx.fillStyle = baseColor;
+        ctx.strokeStyle = '#0099ff';
+        ctx.lineWidth = 1.5;
+        const half = this.width / 2;
+        const h    = this.height;
+        const flip = this.onCeiling ? 1 : -1;
+
+        ctx.beginPath();
+        ctx.moveTo(-half,       0);
+        ctx.lineTo(-half * 0.6, h * flip);
+        ctx.lineTo( half * 0.6, h * flip);
+        ctx.lineTo( half,       0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 砲身（自機の方向へ向く）
+        const angle = player
+          ? Math.atan2(player.y - this.y, player.x - this.x)
+          : (this.onCeiling ? Math.PI / 2 : -Math.PI / 2);
+        ctx.strokeStyle = accentColor;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(angle) * 14, Math.sin(angle) * 14);
+        ctx.stroke();
+
+        // 砲口フラッシュ
+        if (this.flashTimer > 0) {
+          ctx.fillStyle = '#fff';
+          ctx.beginPath();
+          ctx.arc(
+            Math.cos(angle) * 14,
+            Math.sin(angle) * 14,
+            4, 0, Math.PI * 2
+          );
+          ctx.fill();
+        }
+
+        // センサーLED
+        ctx.fillStyle = glowColor;
+        ctx.beginPath();
+        ctx.arc(0, h * flip * 0.6, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+    }
+
+    // ===== 敵の弾（地形を無視して飛ぶ）=====
+    class EnemyBullet {
+      constructor(x, y, vx, vy) {
+        this.x  = x;
+        this.y  = y;
+        this.vx = vx;
+        this.vy = vy;
+        this.active = true;
+        this.life = 0;
+      }
+
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.life++;
+        // 地形衝突は判定しない（地形スルー）
+      }
+
+      draw() {
+        ctx.save();
+        const pulse = Math.sin(this.life * 0.4) * 0.5 + 0.5;
+        ctx.fillStyle = `rgba(255, ${Math.floor(100 + pulse * 155)}, 0, 0.9)`;
+        ctx.strokeStyle = '#ff2200';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, 4 + pulse * 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 4. プレイヤー弾
+
+    class Bullet {
+      constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.speed = 13;
+        this.width = 14;
+        this.height = 5;
+        this.active = true;
+      }
+      
+      update() {
+        this.x += this.speed;
+        
+        const terrain = getTerrainHeights(this.x);
+        if (this.y < terrain.topY || this.y > terrain.bottomY) {
+          this.active = false;
+          createExplosion(this.x, this.y, '#e6b800', 3);
+        }
+        
+        if (this.x > canvas.width + 20) {
+          this.active = false;
+        }
+      }
+      
+      draw() {
+        ctx.save();
+        ctx.fillStyle = '#ffb700';
+        ctx.strokeStyle = '#e65c00';
+        ctx.lineWidth = 1;
+        
+        ctx.fillRect(this.x - this.width/2, this.y - this.height/2, this.width, this.height);
+        ctx.strokeRect(this.x - this.width/2, this.y - this.height/2, this.width, this.height);
+        ctx.restore();
+      }
+    }
+
+    // 5. 敵機
+    class Enemy {
+      constructor(x, y, type) {
+        this.x = x;
+        this.y = y;
+        this.type = type;
+        this.active = true;
+        
+        if (type === 'scout') {
+          this.width = 24;
+          this.height = 24;
+          this.speedX = 2.8 + Math.random() * 1.0;
+          this.speedY = 0;
+          this.hp = 1;
+          this.color = '#a62424';
+          this.score = 100;
+        } else if (type === 'zagger') {
+          this.width = 26;
+          this.height = 26;
+          this.speedX = 2.0 + Math.random() * 0.8;
+          this.speedY = 2.2;
+          this.hp = 1;
+          this.color = '#4c3380';
+          this.score = 150;
+          this.angle = Math.random() * Math.PI * 2;
+        } else { // meteor
+          this.width = 40;
+          this.height = 40;
+          this.speedX = 1.4 + Math.random() * 0.4;
+          this.speedY = (Math.random() - 0.5) * 0.4;
+          this.hp = 3;
+          this.color = '#5b5966';
+          this.score = 300;
+          this.rotation = Math.random() * Math.PI * 2;
+          this.rotSpeed = (Math.random() - 0.5) * 0.03;
+        }
+      }
+      
+      hit() {
+        this.hp--;
+        if (this.hp <= 0) {
+          this.active = false;
+          score += this.score;
+          updateScoreDisplay();
+          
+          createExplosion(this.x, this.y, '#ff5500', this.type === 'meteor' ? 14 : 8);
+          createSmoke(this.x, this.y, this.type === 'meteor' ? 12 : 6);
+          
+          textEffects.push(new TextEffect(this.x, this.y, `+${this.score}`, '#ffea00'));
+          playExplodeSound(this.type);
+        } else {
+          playHitSound();
+          createExplosion(this.x, this.y, '#ffffff', 4);
+        }
+      }
+      
+      update() {
+        this.x -= this.speedX;
+        
+        if (this.type === 'zagger') {
+          this.angle += 0.06;
+          this.y += Math.sin(this.angle) * this.speedY;
+        } else if (this.type === 'meteor') {
+          this.y += this.speedY;
+          this.rotation += this.rotSpeed;
+        }
+        
+        const terrain = getTerrainHeights(this.x);
+        const margin = this.height / 2 + 5;
+        if (this.y - margin < terrain.topY) {
+          this.y = terrain.topY + margin;
+          if (this.type === 'zagger') this.speedY *= -1;
+        } else if (this.y + margin > terrain.bottomY) {
+          this.y = terrain.bottomY - margin;
+          if (this.type === 'zagger') this.speedY *= -1;
+        }
+        
+        if (this.x < -40) {
+          this.active = false;
+        }
+      }
+      
+      draw() {
+        ctx.save();
+        ctx.strokeStyle = '#1a1921';
+        ctx.lineWidth = 1.5;
+        
+        if (this.type === 'scout') {
+          ctx.fillStyle = this.color;
+          ctx.beginPath();
+          ctx.moveTo(this.x - 12, this.y);
+          ctx.lineTo(this.x, this.y - 10);
+          ctx.lineTo(this.x + 12, this.y - 8);
+          ctx.lineTo(this.x + 8, this.y);
+          ctx.lineTo(this.x + 12, this.y + 8);
+          ctx.lineTo(this.x, this.y + 10);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          
+          const blink = Math.floor(Date.now() / 250) % 2 === 0;
+          ctx.fillStyle = blink ? '#ff0000' : '#4a0000';
+          ctx.beginPath();
+          ctx.arc(this.x - 4, this.y, 2, 0, Math.PI * 2);
+          ctx.fill();
+          
+        } else if (this.type === 'zagger') {
+          ctx.fillStyle = this.color;
+          ctx.fillRect(this.x - 12, this.y - 12, 24, 24);
+          ctx.strokeRect(this.x - 12, this.y - 12, 24, 24);
+          
+          ctx.fillStyle = '#ffb700';
+          ctx.fillRect(this.x - 12, this.y - 6, 4, 12);
+          
+          ctx.fillStyle = '#3a3845';
+          ctx.beginPath();
+          ctx.moveTo(this.x + 12, this.y - 8);
+          ctx.lineTo(this.x + 18, this.y - 12);
+          ctx.lineTo(this.x + 18, this.y + 12);
+          ctx.lineTo(this.x + 12, this.y + 8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          
+        } else if (this.type === 'meteor') {
+          ctx.translate(this.x, this.y);
+          ctx.rotate(this.rotation);
+          ctx.fillStyle = this.color;
+          ctx.lineWidth = 2;
+          
+          ctx.beginPath();
+          const points = 7;
+          const radius = this.width / 2;
+          for (let i = 0; i < points; i++) {
+            const angle = (i / points) * Math.PI * 2;
+            const r = radius + (i % 2 === 0 ? 3 : -3);
+            const px = Math.cos(angle) * r;
+            const py = Math.sin(angle) * r;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          
+          ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+          ctx.beginPath();
+          ctx.moveTo(-8, -4);
+          ctx.lineTo(8, 6);
+          ctx.stroke();
+        }
+        
+        ctx.restore();
+        
+        if (this.type === 'meteor' && this.hp < 3) {
+          ctx.fillStyle = 'rgba(0,0,0,0.6)';
+          ctx.fillRect(this.x - 15, this.y - this.height/2 - 8, 30, 4);
+          ctx.fillStyle = '#ff3300';
+          ctx.fillRect(this.x - 15, this.y - this.height/2 - 8, (this.hp / 3) * 30, 4);
+        }
+      }
+    }
+
+    // 6. パーティクル (火花)
+    class Particle {
+      constructor(x, y, vx, vy, color, life) {
+        this.x = x;
+        this.y = y;
+        this.vx = vx;
+        this.vy = vy;
+        this.color = color;
+        this.maxLife = life;
+        this.life = life;
+        this.size = 2 + Math.random() * 2;
+      }
+      
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.vx *= 0.95;
+        this.vy *= 0.95;
+        this.life--;
+      }
+      
+      draw() {
+        const alpha = this.life / this.maxLife;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = this.color;
+        ctx.fillRect(this.x - this.size/2, this.y - this.size/2, this.size, this.size);
+        ctx.restore();
+      }
+    }
+
+    // 7. 煙パーティクル
+    class SmokeParticle {
+      constructor(x, y, vx, vy, size, life) {
+        this.x = x;
+        this.y = y;
+        this.vx = vx;
+        this.vy = vy;
+        this.size = size;
+        this.maxLife = life;
+        this.life = life;
+      }
+      
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.vx *= 0.96;
+        this.vy *= 0.96;
+        this.size += 0.25;
+        this.life--;
+      }
+      
+      draw() {
+        const alpha = (this.life / this.maxLife) * 0.45;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = '#2c2b30';
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // 8. テキストエフェクト
+    class TextEffect {
+      constructor(x, y, text, color, fontSize = 8) {
+        this.x = x;
+        this.y = y;
+        this.text = text;
+        this.color = color;
+        this.fontSize = fontSize;
+        this.alpha = 1;
+        this.life = 40;
+        this.maxLife = 40;
+      }
+      
+      update() {
+        this.y -= 0.5;
+        this.life--;
+        this.alpha = this.life / this.maxLife;
+      }
+      
+      draw() {
+        ctx.save();
+        ctx.globalAlpha = this.alpha;
+        ctx.font = `${this.fontSize}px 'Press Start 2P'`;
+        ctx.fillStyle = this.color;
+        ctx.textAlign = 'center';
+        ctx.fillText(this.text, this.x, this.y);
+        ctx.restore();
+      }
+    }
+
+    // --- 地形（Terrain）データ生成と管理 ---
+
+    // 地形セクション生成器：台形・プラトー・尖りを混在させる
+    let terrainSection = null; // 現在の生成セクション情報
+    let terrainSectionRemaining = 0;
+    let terrainSectionTarget = { top: 40, bottom: 440 }; // 目標値
+    let terrainSectionPlateau = 0; // 平坦区間カウンタ
+    let terrainPhase = 0; // sin波のフェーズ（緩やか変動用）
+
+    function initTerrain() {
+      terrainPoints = [];
+      const segmentWidth = 20;
+      const numPoints = Math.ceil(canvas.width / segmentWidth) + 3;
+      terrainSection = null;
+      terrainSectionRemaining = 0;
+      terrainSectionTarget = { top: 40, bottom: 440 };
+      terrainSectionPlateau = 0;
+      terrainPhase = 0;
+
+      for (let i = 0; i < numPoints; i++) {
+        terrainPoints.push({
+          x: i * segmentWidth,
+          topHeight: 40,
+          bottomHeight: 440
+        });
+      }
+      pillarTimer = 0;
+    }
+
+    function updateTerrain() {
+      const segmentWidth = 20;
+      const scrollSpeed = 1.8;
+
+      terrainPoints.forEach(p => p.x -= scrollSpeed);
+
+      if (terrainPoints[0].x < -segmentWidth) {
+        terrainPoints.shift();
+      }
+
+      const lastPoint = terrainPoints[terrainPoints.length - 1];
+      if (lastPoint.x < canvas.width + segmentWidth) {
+        const nextX = lastPoint.x + segmentWidth;
+        terrainPhase += 0.018;
+
+        // === セクション管理（台形・プラトー・スパイク を大きな塊で生成）===
+        if (terrainSectionRemaining <= 0) {
+          // 次のセクションを決定
+          const sectionType = Math.random();
+          const coreTop    = 38 + Math.random() * 18; // ベース天井深さ 38~56
+          const coreBottom = 430 - Math.random() * 18; // ベース地面高さ 412~430
+
+          if (sectionType < 0.35) {
+            // 【台形・プラトー】天井または地面が平らに張り出す
+            const isPillarTop    = Math.random() < 0.5;
+            const pillarDepth    = 60 + Math.random() * 80; // 張り出し量
+            const plateauLen     = 6 + Math.floor(Math.random() * 10); // 平坦区間（セグメント数）
+            terrainSectionTarget = {
+              top:    isPillarTop ? coreTop + pillarDepth : coreTop,
+              bottom: isPillarTop ? coreBottom : coreBottom - pillarDepth
+            };
+            terrainSectionPlateau = plateauLen;
+            terrainSectionRemaining = plateauLen + 8; // ランプアップ+平坦+ランプダウン
+          } else if (sectionType < 0.55) {
+            // 【両側プラトー（狭い通路）】天井・地面両方が少し伸びる
+            const depth = 40 + Math.random() * 50;
+            const plateauLen = 5 + Math.floor(Math.random() * 8);
+            terrainSectionTarget = {
+              top:    coreTop + depth,
+              bottom: coreBottom - depth
+            };
+            terrainSectionPlateau = plateauLen;
+            terrainSectionRemaining = plateauLen + 10;
+          } else {
+            // 【開けたエリア】ほぼ素のsin波
+            terrainSectionTarget = { top: coreTop, bottom: coreBottom };
+            terrainSectionPlateau = 0;
+            terrainSectionRemaining = 12 + Math.floor(Math.random() * 16);
+          }
+        }
+        terrainSectionRemaining--;
+
+        // sin波で小刻みに揺らしつつ、セクション目標値にゆっくり近づける
+        const sinNoise = Math.sin(terrainPhase) * 8 + Math.cos(terrainPhase * 0.5) * 5;
+        const targetTop    = terrainSectionTarget.top    + sinNoise;
+        const targetBottom = terrainSectionTarget.bottom - sinNoise * 0.5;
+
+        // 前ポイントから滑らかに補間（最大 8px/セグメント）
+        const prevTop    = lastPoint.topHeight;
+        const prevBottom = lastPoint.bottomHeight;
+        const lerpFactor = 0.18; // ゆっくり補間 → 滑らかな台形エッジ
+        let topH    = prevTop    + (targetTop    - prevTop)    * lerpFactor;
+        let bottomH = prevBottom + (targetBottom - prevBottom) * lerpFactor;
+
+        // 最小通路幅を確保
+        const minGap = 120;
+        if (bottomH - topH < minGap) {
+          const mid = (topH + bottomH) / 2;
+          topH    = mid - minGap / 2;
+          bottomH = mid + minGap / 2;
+        }
+        topH    = Math.max(20, topH);
+        bottomH = Math.min(canvas.height - 20, bottomH);
+
+        terrainPoints.push({
+          x: nextX,
+          topHeight: topH,
+          bottomHeight: bottomH
+        });
+      }
+    }
+
+    function getTerrainHeights(x) {
+      for (let i = 0; i < terrainPoints.length - 1; i++) {
+        const p1 = terrainPoints[i];
+        const p2 = terrainPoints[i+1];
+        if (x >= p1.x && x <= p2.x) {
+          const t = (x - p1.x) / (p2.x - p1.x);
+          const topY = p1.topHeight + (p2.topHeight - p1.topHeight) * t;
+          const bottomY = p1.bottomHeight + (p2.bottomHeight - p1.bottomHeight) * t;
+          return { topY, bottomY };
+        }
+      }
+      return { topY: 40, bottomY: 440 };
+    }
+
+    function drawTerrain() {
+      if (terrainPoints.length < 2) return;
+      
+      ctx.save();
+      ctx.fillStyle = '#1e1d24';
+      ctx.strokeStyle = '#4e4b5c';
+      ctx.lineWidth = 3;
+      
+      // 天井
+      ctx.beginPath();
+      ctx.moveTo(terrainPoints[0].x, 0);
+      terrainPoints.forEach(p => {
+        ctx.lineTo(p.x, p.topHeight);
+      });
+      ctx.lineTo(terrainPoints[terrainPoints.length - 1].x, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      
+      ctx.strokeStyle = varColor('--cyber-orange');
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(terrainPoints[0].x, terrainPoints[0].topHeight + 1.5);
+      for (let i = 1; i < terrainPoints.length; i++) {
+        ctx.lineTo(terrainPoints[i].x, terrainPoints[i].topHeight + 1.5);
+      }
+      ctx.stroke();
+      
+      // 地面
+      ctx.fillStyle = '#1e1d24';
+      ctx.strokeStyle = '#4e4b5c';
+      ctx.lineWidth = 3;
+      
+      ctx.beginPath();
+      ctx.moveTo(terrainPoints[0].x, canvas.height);
+      terrainPoints.forEach(p => {
+        ctx.lineTo(p.x, p.bottomHeight);
+      });
+      ctx.lineTo(terrainPoints[terrainPoints.length - 1].x, canvas.height);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      
+      ctx.strokeStyle = varColor('--cyber-orange');
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(terrainPoints[0].x, terrainPoints[0].bottomHeight - 1.5);
+      for (let i = 1; i < terrainPoints.length; i++) {
+        ctx.lineTo(terrainPoints[i].x, terrainPoints[i].bottomHeight - 1.5);
+      }
+      ctx.stroke();
+      
+      ctx.restore();
+    }
+
+    // --- 空中地形（浮遊島）のスポーン制御 ---
+    function spawnFloatingIslands(timestamp) {
+      if (gameState !== 'PLAYING') return;
+      
+      if (timestamp > nextIslandSpawnTime) {
+        const x = canvas.width + 100;
+        
+        // 右端位置の天井と床のY座標を取得し、その範囲内に浮かべる
+        const terrain = getTerrainHeights(x);
+        const islandH = 40 + Math.random() * 45; // 浮遊島の高さ (40 ~ 85px)
+        const islandW = 60 + Math.random() * 80; // 浮遊島の幅 (60 ~ 140px)
+        
+        const minY = terrain.topY + islandH/2 + 30;
+        const maxY = terrain.bottomY - islandH/2 - 30;
+        
+        // 十分なスペースがある場合のみ生成
+        if (maxY > minY) {
+          const y = minY + Math.random() * (maxY - minY);
+          floatingIslands.push(new FloatingIsland(x, y, islandW, islandH));
+        }
+        
+        // スポーン頻度の決定 (約 3.5秒〜7秒に1回)
+        nextIslandSpawnTime = timestamp + 3500 + Math.random() * 3500;
+      }
+    }
+
+    // --- ヘルパー関数 ---
+
+    function varColor(varName) {
+      if (varName === '--cyber-orange') return '#ff6a00';
+      if (varName === '--cyber-yellow') return '#ffb700';
+      if (varName === '--cyber-blue') return '#0099ff';
+      return '#ffffff';
+    }
+
+    function createExplosion(x, y, color, count) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.5 + Math.random() * 5;
+        const vx = Math.cos(angle) * speed;
+        const vy = Math.sin(angle) * speed;
+        const life = 20 + Math.random() * 15;
+        particles.push(new Particle(x, y, vx, vy, color, life));
+      }
+    }
+
+    function createSmoke(x, y, count) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 0.5 + Math.random() * 1.5;
+        const vx = Math.cos(angle) * speed;
+        const vy = Math.sin(angle) * speed;
+        const size = 6 + Math.random() * 8;
+        const life = 30 + Math.random() * 20;
+        particles.push(new SmokeParticle(x, y, vx, vy, size, life));
+      }
+    }
+
+    function updateScoreDisplay() {
+      document.getElementById('ui-score').innerText = String(score).padStart(6, '0');
+      if (score > highScore) {
+        highScore = score;
+        document.getElementById('ui-hiscore').innerText = String(highScore).padStart(6, '0');
+        localStorage.setItem('cs_highScore', highScore);
+      }
+    }
+
+    function toggleBGM() {
+      isBgmOn = !isBgmOn;
+      const btn = document.getElementById('btn-bgm');
+      if (isBgmOn) { btn.innerText = "BGM: ON"; btn.classList.add('active'); }
+      else          { btn.innerText = "BGM: OFF"; btn.classList.remove('active'); }
+    }
+
+    function toggleSFX() {
+      isSfxOn = !isSfxOn;
+      const btn = document.getElementById('btn-sfx');
+      if (isSfxOn) { btn.innerText = "SFX: ON"; btn.classList.add('active'); }
+      else          { btn.innerText = "SFX: OFF"; btn.classList.remove('active'); }
+    }
+
+    // --- キーボード入力イベント ---
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+        e.preventDefault();
+      }
+      keys[e.key] = true;
+
+      if (e.key === ' ' || e.key === 'Spacebar') {
+        if (gameState === 'START') {
+          startGameEngine();
+        } else if (gameState === 'GAMEOVER') {
+          resetGame();
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      keys[e.key] = false;
+    });
+
+    // --- ゲーム進行・状態遷移 ---
+
+    function startGameEngine() {
+      initAudio();
+
+      const overlay = document.getElementById('start-overlay');
+      overlay.style.opacity = '0';
+      setTimeout(() => { overlay.style.display = 'none'; }, 500);
+
+      document.getElementById('insert-coin-text').innerText = "CREDIT 01";
+      document.getElementById('insert-coin-text').style.color = varColor('--cyber-blue');
+
+      if (gameState === 'START') {
+        resetGame();
+      }
+    }
+
+    function resetGame() {
+      score = 0;
+      updateScoreDisplay();
+
+      bullets = [];
+      enemyBullets = [];
+      enemies = [];
+      turrets = [];
+      particles = [];
+      textEffects = [];
+      floatingIslands = [];
+
+      player = new Player();
+      enemySpawnRate = 1300;
+      nextIslandSpawnTime = 0;
+      nextTurretSpawnTime = 0;
+
+      initTerrain();
+
+      gameState = 'PLAYING';
+      bgmStep = 0;
+
+      textEffects.push(new TextEffect(canvas.width / 2, canvas.height / 2 - 50, "GET READY!", varColor('--cyber-blue'), 16));
+    }
+
+    function triggerGameOver() {
+      gameState = 'GAMEOVER';
+      playGameOverMelody();
+
+      document.getElementById('insert-coin-text').innerText = "INSERT COIN";
+      document.getElementById('insert-coin-text').style.color = varColor('--cyber-yellow');
+
+      textEffects.push(new TextEffect(canvas.width / 2, canvas.height / 2 - 30, "GAME OVER", varColor('--cyber-orange'), 18));
+
+      if (score >= highScore) {
+        localStorage.setItem('cs_highScore', score);
+      }
+    }
+
+    // 敵スポーン
+    function spawnEnemies(timestamp) {
+      if (gameState !== 'PLAYING') return;
+
+      if (timestamp > nextEnemySpawnTime) {
+        const x = canvas.width + 30;
+
+        const rightTerrain = getTerrainHeights(canvas.width);
+        const flyableMin = rightTerrain.topY + 30;
+        const flyableMax = rightTerrain.bottomY - 30;
+
+        if (flyableMax > flyableMin) {
+          const y = flyableMin + Math.random() * (flyableMax - flyableMin);
+
+          let type = 'scout';
+          const rand = Math.random() * 100;
+
+          if (score < 2000) {
+            type = rand > 80 ? 'zagger' : 'scout';
+          } else if (score < 6000) {
+            if (rand > 80) type = 'meteor';
+            else if (rand > 50) type = 'zagger';
+            else type = 'scout';
+          } else {
+            if (rand > 75) type = 'meteor';
+            else if (rand > 40) type = 'zagger';
+            else type = 'scout';
+          }
+
+          enemies.push(new Enemy(x, y, type));
+        }
+
+        const currentRate = Math.max(500, enemySpawnRate - Math.floor(score / 45));
+        nextEnemySpawnTime = timestamp + currentRate;
+      }
+    }
+
+    // タレット（地形設置型砲台）スポーン
+    function spawnTurrets(timestamp) {
+      if (gameState !== 'PLAYING') return;
+      if (timestamp < nextTurretSpawnTime) return;
+
+      // 画面右端の地形取得
+      const x = canvas.width + 40;
+      const t = getTerrainHeights(x);
+
+      const onCeiling = Math.random() < 0.5;
+      const ty = onCeiling ? t.topY : t.bottomY;
+
+      // 天井・地面がある程度近くにある場合のみ生成
+      if (t.bottomY - t.topY > 80) {
+        turrets.push(new TurretEnemy(x, ty, onCeiling));
+      }
+
+      // 次のスポーンは 5〜10 秒後
+      nextTurretSpawnTime = timestamp + 5000 + Math.random() * 5000;
+    }
+
+    // --- 衝突判定 ---
+    function checkCollisions() {
+      if (gameState !== 'PLAYING') return;
+      
+      // 1. 弾 vs 敵
+      for (let b = bullets.length - 1; b >= 0; b--) {
+        const bullet = bullets[b];
+        
+        for (let e = enemies.length - 1; e >= 0; e--) {
+          const enemy = enemies[e];
+          
+          if (
+            bullet.x - bullet.width/2 < enemy.x + enemy.width/2 &&
+            bullet.x + bullet.width/2 > enemy.x - enemy.width/2 &&
+            bullet.y - bullet.height/2 < enemy.y + enemy.height/2 &&
+            bullet.y + bullet.height/2 > enemy.y - enemy.height/2
+          ) {
+            enemy.hit();
+            bullet.active = false;
+            bullets.splice(b, 1);
+            break;
+          }
+        }
+      }
+      
+      // 2. 自機 vs 敵
+      if (player.invincibleFrames <= 0) {
+        for (let e = enemies.length - 1; e >= 0; e--) {
+          const enemy = enemies[e];
+          
+          const distSq = Math.pow(player.x - enemy.x, 2) + Math.pow(player.y - enemy.y, 2);
+          const collisionDist = Math.pow((player.width / 2.2) + (enemy.width / 2.2), 2);
+          
+          if (distSq < collisionDist) {
+            player.hit('enemy');
+            enemy.hit();
+            break;
+          }
+        }
+      }
+
+      // 3. 自機 vs 空中地形 (空中地形の衝突判定の適用)
+      if (player.invincibleFrames <= 0) {
+        for (let island of floatingIslands) {
+          // 自機のバウンディングボックスを取得 (横-6, 縦-4 のマージンで操作感をスムーズに)
+          if (island.checkCollision(player.x, player.y, player.width - 6, player.height - 4)) {
+            player.hit('terrain'); // 地形衝突として処理
+            break;
+          }
+        }
+      }
+
+      // 4. 弾 vs 空中地形
+      for (let b = bullets.length - 1; b >= 0; b--) {
+        const bullet = bullets[b];
+        for (let island of floatingIslands) {
+          if (island.checkCollision(bullet.x, bullet.y, bullet.width, bullet.height)) {
+            bullet.active = false;
+            createExplosion(bullet.x, bullet.y, '#ffb700', 4);
+            bullets.splice(b, 1);
+            break;
+          }
+        }
+      }
+
+      // 5. 敵の弾 vs 自機
+      if (player.invincibleFrames <= 0) {
+        for (let b = enemyBullets.length - 1; b >= 0; b--) {
+          const eb = enemyBullets[b];
+          const dx = player.x - eb.x;
+          const dy = player.y - eb.y;
+          if (dx*dx + dy*dy < (12 + player.width/3) * (12 + player.width/3)) {
+            player.hit('enemy');
+            eb.active = false;
+            enemyBullets.splice(b, 1);
+            break;
+          }
+        }
+      }
+
+      // 6. 自機の弾 vs タレット
+      for (let b = bullets.length - 1; b >= 0; b--) {
+        const bullet = bullets[b];
+        for (let ti = turrets.length - 1; ti >= 0; ti--) {
+          const trt = turrets[ti];
+          const dx = bullet.x - trt.x;
+          const dy = bullet.y - trt.y;
+          if (Math.abs(dx) < 18 && Math.abs(dy) < 18) {
+            trt.hp--;
+            bullet.active = false;
+            bullets.splice(b, 1);
+            if (trt.hp <= 0) {
+              trt.active = false;
+              score += 200;
+              updateScoreDisplay();
+              createExplosion(trt.x, trt.y, '#ff6a00', 28);
+              textEffects.push(new TextEffect(trt.x, trt.y - 20, "+200", varColor('--cyber-yellow'), 8));
+            } else {
+              createExplosion(trt.x, trt.y, '#ffb700', 8);
+            }
+            break;
+          }
+        }
+      }
+    }
+
+    // --- メインアップデート&レンダリング ---
+
+    function update(timestamp) {
+      stars.forEach(star => star.update());
+      bgStructures.forEach(str => str.update());
+      
+      if (gameState === 'PLAYING') {
+        updateTerrain();
+        spawnFloatingIslands(timestamp); // 空中地形スポーン判定
+        player.update();
+        spawnEnemies(timestamp);
+        
+        // 空中地形の更新
+        floatingIslands.forEach(island => island.update());
+        floatingIslands = floatingIslands.filter(island => island.active);
+        
+        bullets.forEach(bullet => bullet.update());
+        bullets = bullets.filter(bullet => bullet.active);
+        
+        enemies.forEach(enemy => enemy.update());
+        enemies = enemies.filter(enemy => enemy.active);
+        
+        checkCollisions();
+        spawnTurrets(timestamp);
+
+        // タレット更新
+        turrets.forEach(trt => trt.update(timestamp));
+        turrets = turrets.filter(trt => trt.active && trt.x > -60);
+
+        // 敵弾更新
+        enemyBullets.forEach(eb => eb.update());
+        enemyBullets = enemyBullets.filter(eb => eb.active &&
+          eb.x > -10 && eb.x < canvas.width + 10 &&
+          eb.y > -10 && eb.y < canvas.height + 10);
+      }
+
+      particles.forEach(p => p.update());
+      particles = particles.filter(p => p.life > 0);
+
+      textEffects.forEach(te => te.update());
+      textEffects = textEffects.filter(te => te.life > 0);
+    }
+
+    function draw() {
+      ctx.fillStyle = 'rgba(7, 7, 13, 0.28)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      stars.forEach(star => star.draw());
+      bgStructures.forEach(str => str.draw());
+      
+      if (gameState === 'PLAYING' || gameState === 'GAMEOVER') {
+        drawTerrain();
+        // 空中地形（浮遊島）の描画
+        floatingIslands.forEach(island => island.draw());
+      }
+      
+      bullets.forEach(bullet => bullet.draw());
+      enemies.forEach(enemy => enemy.draw());
+      particles.forEach(p => p.draw());
+      textEffects.forEach(te => te.draw());
+      
+      // タレットと敵弾を描画
+      turrets.forEach(trt => trt.draw());
+      enemyBullets.forEach(eb => eb.draw());
+
+      if (gameState === 'PLAYING' || gameState === 'GAMEOVER') {
+        player.draw();
+        drawHUD();
+      }
+      
+      if (gameState === 'GAMEOVER') {
+        drawGameOverScreen();
+      } else if (gameState === 'START') {
+        drawStartScreen();
+      }
+    }
+
+    function drawHUD() {
+      ctx.save();
+      ctx.font = "8px 'Press Start 2P'";
+      ctx.fillStyle = varColor('--cyber-yellow');
+      ctx.fillText("LIVES: ", 40, canvas.height - 25);
+      
+      // ミニ機体 (右向き)
+      for (let i = 0; i < player.lives; i++) {
+        const lx = 90 + i * 20;
+        const ly = canvas.height - 28;
+        ctx.strokeStyle = '#dfdeeb';
+        ctx.fillStyle = '#656373';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(lx + 6, ly);
+        ctx.lineTo(lx - 6, ly - 4);
+        ctx.lineTo(lx - 6, ly + 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+      ctx.textAlign = 'right';
+      ctx.font = "12px 'Press Start 2P'";
+      ctx.fillText(String(score).padStart(6, '0'), canvas.width - 20, 30);
+      ctx.restore();
+    }
+
+    function drawStartScreen() {
+      ctx.save();
+      ctx.textAlign = 'center';
+      
+      ctx.fillStyle = '#fff';
+      ctx.font = "24px 'Press Start 2P'";
+      ctx.fillText("CYBER STRIKER", canvas.width / 2, canvas.height / 2 - 100);
+      
+      ctx.fillStyle = varColor('--cyber-orange');
+      ctx.font = "10px 'Press Start 2P'";
+      const pulse = Math.floor(Date.now() / 400) % 2 === 0;
+      if (pulse) {
+        ctx.fillText("CLICK OVERLAY TO PLAY", canvas.width / 2, canvas.height / 2 + 30);
+      }
+      
+      ctx.fillStyle = varColor('--cyber-yellow');
+      ctx.font = "8px 'Press Start 2P'";
+      ctx.fillText(`HI-SCORE: ${String(highScore).padStart(6, '0')}`, canvas.width / 2, canvas.height / 2 - 40);
+      
+      ctx.restore();
+    }
+
+    function drawGameOverScreen() {
+      ctx.save();
+      ctx.textAlign = 'center';
+      
+      ctx.fillStyle = varColor('--cyber-orange');
+      ctx.font = "24px 'Press Start 2P'";
+      ctx.fillText("GAME OVER", canvas.width / 2, canvas.height / 2 - 80);
+      
+      ctx.fillStyle = '#fff';
+      ctx.font = "10px 'Press Start 2P'";
+      ctx.fillText(`SCORE: ${score}`, canvas.width / 2, canvas.height / 2 - 20);
+      
+      ctx.fillStyle = varColor('--cyber-yellow');
+      ctx.fillText(`HIGH SCORE: ${highScore}`, canvas.width / 2, canvas.height / 2 + 10);
+      
+      ctx.fillStyle = varColor('--cyber-blue');
+      const blink = Math.floor(Date.now() / 500) % 2 === 0;
+      if (blink) {
+        ctx.fillText("PRESS SPACE TO REPLAY", canvas.width / 2, canvas.height / 2 + 90);
+      }
+      
+      ctx.restore();
+    }
+
+    function loop(timestamp) {
+      if (!lastTime) lastTime = timestamp;
+      update(timestamp);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    function init() {
+      for (let i = 0; i < 35; i++) stars.push(new Star(0));
+      for (let i = 0; i < 12; i++) stars.push(new Star(1));
+      for (let i = 0; i < 4; i++)  stars.push(new Star(2));
+      
+      bgStructures.push(new BackgroundStructure(100, 'truss'));
+      bgStructures.push(new BackgroundStructure(350, 'pipe'));
+      bgStructures.push(new BackgroundStructure(550, 'truss'));
+      
+      initTerrain();
+      requestAnimationFrame(loop);
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>
