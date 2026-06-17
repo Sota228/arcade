@@ -952,19 +952,20 @@
         this.speed = 1.8; // 地形のスクロールスピードと同じ
         this.active = true;
         
-        // 浮遊島の不規則な多角形を生成するための各頂点のオフセット
-        this.points = [];
-        const numPoints = 8;
-        for (let i = 0; i < numPoints; i++) {
-          const angle = (i / numPoints) * Math.PI * 2;
-          // 幅・高さの半径に対して、少しデコボコさせる
-          const rx = this.width / 2 + (Math.random() * (this.width * 0.2) - (this.width * 0.1));
-          const ry = this.height / 2 + (Math.random() * (this.height * 0.2) - (this.height * 0.1));
-          this.points.push({
-            x: Math.cos(angle) * rx,
-            y: Math.sin(angle) * ry
-          });
-        }
+        // 要塞ステージのような直線と角のみの幾何学的・ソリッドな多角形（面取りされた八角形）
+        const w = this.width;
+        const h = this.height;
+        const c = Math.min(w, h) * 0.25; // 面取りの大きさ
+        this.points = [
+          { x: -w/2 + c, y: -h/2 },
+          { x:  w/2 - c, y: -h/2 },
+          { x:  w/2,     y: -h/2 + c },
+          { x:  w/2,     y:  h/2 - c },
+          { x:  w/2 - c, y:  h/2 },
+          { x: -w/2 + c, y:  h/2 },
+          { x: -w/2,     y:  h/2 - c },
+          { x: -w/2,     y: -h/2 + c }
+        ];
       }
       
       update() {
@@ -1033,23 +1034,31 @@
         this.x = x;
         this.y = onCeiling ? ty + this.height / 2 : ty - this.height / 2;
 
+        this.targetX = canvas.width * 0.7 + Math.random() * (canvas.width * 0.1); // 70%〜80%
         this.shootTimer  = 0;
-        this.shootInterval = 120 + Math.floor(Math.random() * 80); // 約2〜3.3秒
+        this.shootInterval = 240 + Math.floor(Math.random() * 120); // 約4〜6秒 (冷却を長く)
         this.flashTimer  = 0;
       }
 
       update(timestamp) {
-        // 地形に追随してスクロール
-        this.x -= this.speed;
+        // 自ら地形に沿って右（前方）へ移動し、targetXの位置（画面右端から20〜30%内側）を維持する
+        const scrollSpeed = 1.8;
+        if (this.x < this.targetX) {
+          // targetXより左にある場合は、画面上で右へ進む（スクロールに打ち勝つ）
+          this.x += 1.0;
+          if (this.x > this.targetX) this.x = this.targetX;
+        } else if (this.x > this.targetX) {
+          // targetXより右にある場合は、スクロールに合わせて左に流される
+          this.x -= scrollSpeed;
+          if (this.x < this.targetX) this.x = this.targetX;
+        }
 
-        // 砲台もスクロールに合わせてY位置を更新（地形追随）
-        if (this.x >= 0 && this.x <= canvas.width) {
-          const t = getTerrainHeights(this.x);
-          if (this.onCeiling) {
-            this.y = t.topY + this.height / 2;
-          } else {
-            this.y = t.bottomY - this.height / 2;
-          }
+        // 砲台もスクロールと移動に合わせてY位置を更新（地形追随・空中に浮かない）
+        const t = getTerrainHeights(this.x);
+        if (this.onCeiling) {
+          this.y = t.topY + this.height / 2;
+        } else {
+          this.y = t.bottomY - this.height / 2;
         }
 
         // 射撃タイマー
@@ -1061,7 +1070,7 @@
         }
         if (this.flashTimer > 0) this.flashTimer--;
 
-        // 画面外に出たら削除
+        // 画面左端外に出たら削除
         if (this.x < -60) this.active = false;
       }
 
@@ -1069,11 +1078,17 @@
         if (!player) return;
         const dx = player.x - this.x;
         const dy = player.y - this.y;
-        const len = Math.sqrt(dx * dx + dy * dy);
-        const speed = 3.2;
-        const vx = (dx / len) * speed;
-        const vy = (dy / len) * speed;
-        enemyBullets.push(new EnemyBullet(this.x, this.y, vx, vy));
+        const baseAngle = Math.atan2(dy, dx);
+        
+        const bulletSpeed = 1.6; // 弾速を少し遅く調整 (was 3.2)
+        const spreadAngle = 0.25; // 3方向（扇状）に広がる角度（約14度）
+        
+        const angles = [baseAngle - spreadAngle, baseAngle, baseAngle + spreadAngle];
+        angles.forEach(angle => {
+          const vx = Math.cos(angle) * bulletSpeed;
+          const vy = Math.sin(angle) * bulletSpeed;
+          enemyBullets.push(new EnemyBullet(this.x, this.y, vx, vy));
+        });
       }
 
       draw() {
@@ -1464,23 +1479,36 @@
     }
 
     // --- 地形（Terrain）データ生成と管理 ---
+    let topState = 'FLAT'; // FLAT, RAMP_IN, PLATEAU, RAMP_OUT
+    let bottomState = 'FLAT';
 
-    // 地形セクション生成器：台形・プラトー・尖りを混在させる
-    let terrainSection = null; // 現在の生成セクション情報
-    let terrainSectionRemaining = 0;
-    let terrainSectionTarget = { top: 40, bottom: 440 }; // 目標値
-    let terrainSectionPlateau = 0; // 平坦区間カウンタ
-    let terrainPhase = 0; // sin波のフェーズ（緩やか変動用）
+    let topCurrentHeight = 40;
+    let bottomCurrentHeight = 440;
+    
+    let topStepPerSegment = 0;
+    let bottomStepPerSegment = 0;
+    
+    let topRemainingSegments = 0;
+    let bottomRemainingSegments = 0;
+    
+    let topPlateauHeight = 40;
+    let bottomPlateauHeight = 440;
 
     function initTerrain() {
       terrainPoints = [];
       const segmentWidth = 20;
       const numPoints = Math.ceil(canvas.width / segmentWidth) + 3;
-      terrainSection = null;
-      terrainSectionRemaining = 0;
-      terrainSectionTarget = { top: 40, bottom: 440 };
-      terrainSectionPlateau = 0;
-      terrainPhase = 0;
+      
+      topState = 'FLAT';
+      bottomState = 'FLAT';
+      topCurrentHeight = 40;
+      bottomCurrentHeight = 440;
+      topStepPerSegment = 0;
+      bottomStepPerSegment = 0;
+      topRemainingSegments = 0;
+      bottomRemainingSegments = 0;
+      topPlateauHeight = 40;
+      bottomPlateauHeight = 440;
 
       for (let i = 0; i < numPoints; i++) {
         terrainPoints.push({
@@ -1490,6 +1518,114 @@
         });
       }
       pillarTimer = 0;
+    }
+
+    function getNextTopHeight() {
+      if (topRemainingSegments <= 0) {
+        if (topState === 'FLAT') {
+          if (Math.random() < 0.5) {
+            topPlateauHeight = 80 + Math.floor(Math.random() * 80); // 80 to 160
+            const isCliff = Math.random() < 0.4;
+            if (isCliff) {
+              topState = 'PLATEAU';
+              topCurrentHeight = topPlateauHeight;
+              topRemainingSegments = 6 + Math.floor(Math.random() * 8);
+              topStepPerSegment = 0;
+            } else {
+              topState = 'RAMP_IN';
+              const rampLen = 3 + Math.floor(Math.random() * 4); // 3 to 6
+              topStepPerSegment = (topPlateauHeight - topCurrentHeight) / rampLen;
+              topRemainingSegments = rampLen;
+            }
+          } else {
+            topState = 'FLAT';
+            topRemainingSegments = 10 + Math.floor(Math.random() * 10);
+            topStepPerSegment = 0;
+            topCurrentHeight = 40;
+          }
+        } else if (topState === 'RAMP_IN') {
+          topState = 'PLATEAU';
+          topCurrentHeight = topPlateauHeight;
+          topRemainingSegments = 6 + Math.floor(Math.random() * 8);
+          topStepPerSegment = 0;
+        } else if (topState === 'PLATEAU') {
+          const isCliff = Math.random() < 0.4;
+          if (isCliff) {
+            topState = 'FLAT';
+            topCurrentHeight = 40;
+            topRemainingSegments = 10 + Math.floor(Math.random() * 10);
+            topStepPerSegment = 0;
+          } else {
+            topState = 'RAMP_OUT';
+            const rampLen = 3 + Math.floor(Math.random() * 4);
+            topStepPerSegment = (40 - topCurrentHeight) / rampLen;
+            topRemainingSegments = rampLen;
+          }
+        } else if (topState === 'RAMP_OUT') {
+          topState = 'FLAT';
+          topCurrentHeight = 40;
+          topRemainingSegments = 10 + Math.floor(Math.random() * 10);
+          topStepPerSegment = 0;
+        }
+      }
+
+      topCurrentHeight += topStepPerSegment;
+      topRemainingSegments--;
+      return topCurrentHeight;
+    }
+
+    function getNextBottomHeight() {
+      if (bottomRemainingSegments <= 0) {
+        if (bottomState === 'FLAT') {
+          if (Math.random() < 0.5) {
+            bottomPlateauHeight = 320 - Math.floor(Math.random() * 80); // 240 to 320
+            const isCliff = Math.random() < 0.4;
+            if (isCliff) {
+              bottomState = 'PLATEAU';
+              bottomCurrentHeight = bottomPlateauHeight;
+              bottomRemainingSegments = 6 + Math.floor(Math.random() * 8);
+              bottomStepPerSegment = 0;
+            } else {
+              bottomState = 'RAMP_IN';
+              const rampLen = 3 + Math.floor(Math.random() * 4);
+              bottomStepPerSegment = (bottomPlateauHeight - bottomCurrentHeight) / rampLen;
+              bottomRemainingSegments = rampLen;
+            }
+          } else {
+            bottomState = 'FLAT';
+            bottomRemainingSegments = 10 + Math.floor(Math.random() * 10);
+            bottomStepPerSegment = 0;
+            bottomCurrentHeight = 440;
+          }
+        } else if (bottomState === 'RAMP_IN') {
+          bottomState = 'PLATEAU';
+          bottomCurrentHeight = bottomPlateauHeight;
+          bottomRemainingSegments = 6 + Math.floor(Math.random() * 8);
+          bottomStepPerSegment = 0;
+        } else if (bottomState === 'PLATEAU') {
+          const isCliff = Math.random() < 0.4;
+          if (isCliff) {
+            bottomState = 'FLAT';
+            bottomCurrentHeight = 440;
+            bottomRemainingSegments = 10 + Math.floor(Math.random() * 10);
+            bottomStepPerSegment = 0;
+          } else {
+            bottomState = 'RAMP_OUT';
+            const rampLen = 3 + Math.floor(Math.random() * 4);
+            bottomStepPerSegment = (440 - bottomCurrentHeight) / rampLen;
+            bottomRemainingSegments = rampLen;
+          }
+        } else if (bottomState === 'RAMP_OUT') {
+          bottomState = 'FLAT';
+          bottomCurrentHeight = 440;
+          bottomRemainingSegments = 10 + Math.floor(Math.random() * 10);
+          bottomStepPerSegment = 0;
+        }
+      }
+
+      bottomCurrentHeight += bottomStepPerSegment;
+      bottomRemainingSegments--;
+      return bottomCurrentHeight;
     }
 
     function updateTerrain() {
@@ -1505,56 +1641,9 @@
       const lastPoint = terrainPoints[terrainPoints.length - 1];
       if (lastPoint.x < canvas.width + segmentWidth) {
         const nextX = lastPoint.x + segmentWidth;
-        terrainPhase += 0.018;
 
-        // === セクション管理（台形・プラトー・スパイク を大きな塊で生成）===
-        if (terrainSectionRemaining <= 0) {
-          // 次のセクションを決定
-          const sectionType = Math.random();
-          const coreTop    = 38 + Math.random() * 18; // ベース天井深さ 38~56
-          const coreBottom = 430 - Math.random() * 18; // ベース地面高さ 412~430
-
-          if (sectionType < 0.35) {
-            // 【台形・プラトー】天井または地面が平らに張り出す
-            const isPillarTop    = Math.random() < 0.5;
-            const pillarDepth    = 60 + Math.random() * 80; // 張り出し量
-            const plateauLen     = 6 + Math.floor(Math.random() * 10); // 平坦区間（セグメント数）
-            terrainSectionTarget = {
-              top:    isPillarTop ? coreTop + pillarDepth : coreTop,
-              bottom: isPillarTop ? coreBottom : coreBottom - pillarDepth
-            };
-            terrainSectionPlateau = plateauLen;
-            terrainSectionRemaining = plateauLen + 8; // ランプアップ+平坦+ランプダウン
-          } else if (sectionType < 0.55) {
-            // 【両側プラトー（狭い通路）】天井・地面両方が少し伸びる
-            const depth = 40 + Math.random() * 50;
-            const plateauLen = 5 + Math.floor(Math.random() * 8);
-            terrainSectionTarget = {
-              top:    coreTop + depth,
-              bottom: coreBottom - depth
-            };
-            terrainSectionPlateau = plateauLen;
-            terrainSectionRemaining = plateauLen + 10;
-          } else {
-            // 【開けたエリア】ほぼ素のsin波
-            terrainSectionTarget = { top: coreTop, bottom: coreBottom };
-            terrainSectionPlateau = 0;
-            terrainSectionRemaining = 12 + Math.floor(Math.random() * 16);
-          }
-        }
-        terrainSectionRemaining--;
-
-        // sin波で小刻みに揺らしつつ、セクション目標値にゆっくり近づける
-        const sinNoise = Math.sin(terrainPhase) * 8 + Math.cos(terrainPhase * 0.5) * 5;
-        const targetTop    = terrainSectionTarget.top    + sinNoise;
-        const targetBottom = terrainSectionTarget.bottom - sinNoise * 0.5;
-
-        // 前ポイントから滑らかに補間（最大 8px/セグメント）
-        const prevTop    = lastPoint.topHeight;
-        const prevBottom = lastPoint.bottomHeight;
-        const lerpFactor = 0.18; // ゆっくり補間 → 滑らかな台形エッジ
-        let topH    = prevTop    + (targetTop    - prevTop)    * lerpFactor;
-        let bottomH = prevBottom + (targetBottom - prevBottom) * lerpFactor;
+        let topH = getNextTopHeight();
+        let bottomH = getNextBottomHeight();
 
         // 最小通路幅を確保
         const minGap = 120;
@@ -1854,8 +1943,8 @@
         turrets.push(new TurretEnemy(x, ty, onCeiling));
       }
 
-      // 次のスポーンは 5〜10 秒後
-      nextTurretSpawnTime = timestamp + 5000 + Math.random() * 5000;
+      // 次のスポーンは 1.2〜3.0 秒後（出現頻度を大幅に増加）
+      nextTurretSpawnTime = timestamp + 1200 + Math.random() * 1800;
     }
 
     // --- 衝突判定 ---
